@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MikroTik AI Config Analyzer & Repair v1.1 — UPT. TIK Universitas Malikussaleh</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.4); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen font-sans transition-colors duration-300 flex flex-col">
+
+  <!-- Navbar Rapi & Ringkas -->
+  <header class="border-b border-slate-200 dark:border-slate-800/80 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      
+      <!-- Brand & Subtitle -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-white font-extrabold shadow-md shadow-sky-500/20">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white truncate">
+              MikroTik AI Config Analyzer & Repair
+            </h1>
+            <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
+              v1.1
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate" data-i18n="subtitle">
+            Binary .backup Extractor + Artificial Intelligence
+          </p>
+        </div>
+      </div>
+
+      <!-- Kontrol Kanan: Pengaturan API, Bahasa, Tema & Tentang -->
+      <div class="flex items-center gap-2 shrink-0">
+        
+        <!-- Tombol Popover Konfigurasi API & Model -->
+        <div class="relative">
+          <button
+            type="button"
+            id="btnToggleApiPanel"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-sky-500 text-slate-700 dark:text-slate-200 transition flex items-center gap-2 shadow-sm"
+          >
+            <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-rose-500"></span>
+            <span class="hidden sm:inline" data-i18n="btnApiSettings">Pengaturan AI</span>
+            <span id="activeModelBadge" class="hidden md:inline-block font-mono text-[11px] text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">
+              deepseek-chat
+            </span>
+            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <!-- Panel Dropdown Konfigurasi AI -->
+          <div
+            id="apiSettingsPopover"
+            class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-4 space-y-3.5 z-40"
+          >
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-100" data-i18n="popoverTitle">Konfigurasi Endpoint & Model AI</span>
+              <span id="apiStatusText" class="text-[10px] font-semibold text-rose-500">API Key Kosong</span>
+            </div>
+
+            <!-- Preset & Base URL -->
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block" data-i18n="lblProvider">Penyedia / Base URL</label>
+              <div class="flex gap-1.5">
+                <select
+                  id="urlPreset"
+                  class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-sky-500"
+                >
+                  <option value="https://api.apixoai.online/v1">ApixoAI (/v1)</option>
+                  <option value="https://api.deepseek.com/v1">DeepSeek</option>
+                  <option value="custom">Custom</option>
+                </select>
+                <input
+                  type="text"
+                  id="baseUrlInput"
+                  value="https://api.apixoai.online/v1"
+                  placeholder="https://..."
+                  class="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-sky-600 dark:text-sky-300 font-mono focus:outline-none focus:border-sky-500"
+                />
+              </div>
+            </div>
+
+            <!-- API Key Manual -->
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block" data-i18n="lblApiKey">API Key Manual (Tersimpan di Browser)</label>
+              <div class="relative flex items-center">
+                <input
+                  type="password"
+                  id="apiKeyInput"
+                  data-i18n-placeholder="apiKeyPlaceholder"
+                  placeholder="Masukkan API Key (sk-...)"
+                  class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg pl-2.5 pr-8 py-1.5 text-xs font-mono focus:outline-none focus:border-sky-500"
+                />
+                <button
+                  type="button"
+                  id="toggleKeyBtn"
+                  class="absolute right-2.5 text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                >
+                  👁
+                </button>
+              </div>
+            </div>
+
+            <!-- Pilihan Model & Muat Model -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label class="text-[11px] font-semibold text-slate-500 dark:text-slate-400" data-i18n="lblModel">Model AI</label>
+                <button
+                  type="button"
+                  id="btnLoadModels"
+                  data-i18n="btnLoadModels"
+                  class="text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline flex items-center gap-1"
+                >
+                  🔄 Muat Model (/v1/models)
+                </button>
+              </div>
+              <select
+                id="modelPreset"
+                class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-emerald-600 dark:text-emerald-300 font-mono focus:outline-none focus:border-sky-500"
+              >
+                <option value="deepseek-chat">deepseek-chat</option>
+                <option value="deepseek-reasoner">deepseek-reasoner</option>
+                <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+                <option value="custom">Ketik Model Manual...</option>
+              </select>
+              <input
+                type="text"
+                id="modelInput"
+                value="deepseek-chat"
+                placeholder="Nama model..."
+                class="hidden w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-emerald-600 dark:text-emerald-300 font-mono focus:outline-none focus:border-sky-500"
+              />
+            </div>
+
+            <div class="pt-1 flex justify-end">
+              <button
+                type="button"
+                id="btnDoneApiPanel"
+                data-i18n="btnDone"
+                class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg transition"
+              >
+                Selesai
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tombol Bahasa ID / EN -->
+        <button
+          type="button"
+          id="btnLang"
+          title="Ganti Bahasa / Switch Language"
+          class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-sky-500 text-slate-700 dark:text-slate-200 transition shadow-sm"
+        >
+          🇮🇩 ID
+        </button>
+
+        <!-- Tombol Tema Terang / Gelap -->
+        <button
+          type="button"
+          id="btnTheme"
+          title="Tema Terang / Gelap"
+          class="p-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-sky-500 transition shadow-sm"
+        >
+          <span id="themeIcon" class="text-sm leading-none block w-4 h-4 text-center">☀️</span>
+        </button>
+
+        <!-- Tombol Tentang Aplikasi -->
+        <button
+          type="button"
+          id="btnAbout"
+          title="Tentang Aplikasi & Petunjuk Penggunaan"
+          class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-sky-500/30 bg-sky-500/10 hover:bg-sky-500/20 text-sky-600 dark:text-sky-400 transition flex items-center gap-1.5 shadow-sm"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="hidden md:inline" data-i18n="navAbout">Tentang</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1">
+    
+    <!-- Kolom Kiri: Upload & Konfigurasi -->
+    <section class="lg:col-span-5 flex flex-col gap-5">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex-1 flex flex-col justify-between space-y-4">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 pb-3">
+            <h2 class="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xs font-bold">1</span>
+              <span data-i18n="sec1Title">Input Konfigurasi / .backup</span>
+            </h2>
+            <span id="sourceBadge" data-i18n="badgeWaiting" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+              Menunggu File
+            </span>
+          </div>
+
+          <!-- Form Upload -->
+          <div class="space-y-2.5">
+            <label class="group block border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-sky-500 dark:hover:border-sky-500 rounded-xl p-4 text-center cursor-pointer transition bg-slate-50/70 dark:bg-slate-950/50">
+              <input type="file" id="fileInput" accept=".backup,.rsc,.txt" class="hidden" />
+              <div class="w-9 h-9 mx-auto mb-1.5 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center group-hover:scale-110 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+              </div>
+              <p class="text-xs sm:text-sm font-semibold text-sky-600 dark:text-sky-400" data-i18n="uploadTitle">Klik untuk pilih file .backup, .rsc, atau .txt</p>
+              <p class="text-[11px] text-slate-500 mt-0.5" data-i18n="uploadDesc">File .backup biner otomatis didekripsi & diekstrak oleh Python</p>
+            </label>
+
+            <div class="flex gap-2">
+              <input
+                type="password"
+                id="backupPassword"
+                data-i18n-placeholder="backupPwdPlaceholder"
+                placeholder="Password .backup (kosongkan jika tanpa password)"
+                class="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-sky-500"
+              />
+              <button
+                id="btnExtract"
+                data-i18n="btnReExtract"
+                class="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 transition"
+              >
+                Ekstrak Ulang
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Telemetry -->
+          <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5">
+              <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">RouterOS</div>
+              <div id="telVersion" class="text-xs font-bold text-slate-800 dark:text-slate-200 mt-0.5 truncate">-</div>
+            </div>
+            <div class="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5">
+              <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">IP CIDR</div>
+              <div id="telIps" class="text-xs font-bold text-sky-600 dark:text-sky-400 mt-0.5">0</div>
+            </div>
+            <div class="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5">
+              <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider" data-i18n="lblRiskySvc">Service Berisiko</div>
+              <div id="telServices" class="text-xs font-bold text-amber-600 dark:text-amber-400 mt-0.5 truncate">-</div>
+            </div>
+          </div>
+
+          <!-- Log Ekstraktor Python -->
+          <div>
+            <label class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1" data-i18n="lblExtractorLog">Log Ekstraktor Python</label>
+            <pre id="extractorLogs" data-i18n="logReady" class="bg-slate-900 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl p-2.5 text-[11px] font-mono text-emerald-400 h-20 overflow-y-auto">Siap menerima file .backup atau .rsc...</pre>
+          </div>
+
+          <!-- Editor Teks Konfigurasi -->
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <label class="text-[11px] font-semibold text-slate-500 dark:text-slate-400" data-i18n="lblConfigEditor">Isi Konfigurasi / Hasil Ekstraksi</label>
+              <button id="btnDownloadExtract" class="text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline hidden">Download .txt</button>
+            </div>
+            <textarea
+              id="configEditor"
+              rows="8"
+              data-i18n-placeholder="editorPlaceholder"
+              placeholder="Paste script .rsc di sini atau upload file .backup di atas..."
+              class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl p-3 text-xs font-mono text-slate-800 dark:text-slate-300 focus:outline-none focus:border-sky-500"
+            ></textarea>
+          </div>
+        </div>
+
+        <button
+          id="btnAnalyze"
+          data-i18n="btnAnalyze"
+          class="w-full bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold py-3 rounded-xl text-sm transition shadow-lg shadow-sky-600/20 flex items-center justify-center gap-2"
+        >
+          <span>🛡️</span>
+          <span>Audit Keamanan & Buat Script Perbaikan (AI)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Kolom Kanan: Hasil Audit & Chat NOC -->
+    <section class="lg:col-span-7 flex flex-col gap-5">
+      
+      <!-- Hasil Audit -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 pb-3">
+          <h2 class="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs font-bold">2</span>
+            <span data-i18n="sec2Title">Hasil Audit Keamanan & Auto-Repair</span>
+          </h2>
+          <div id="scoreBadge" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+            Skor: 0/100
+          </div>
+        </div>
+
+        <div id="auditLoading" class="hidden py-14 text-center space-y-2.5">
+          <div class="w-8 h-8 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p class="text-xs sm:text-sm font-medium text-sky-600 dark:text-sky-400" data-i18n="auditLoadingText">
+            AI sedang menganalisis konfigurasi dan menyusun script perbaikan RouterOS...
+          </p>
+        </div>
+
+        <div id="auditEmpty" class="py-14 text-center text-xs text-slate-400 dark:text-slate-500 max-w-md mx-auto leading-relaxed" data-i18n="auditEmptyText">
+          Atur API Key melalui tombol "Pengaturan AI" di pojok kanan atas, unggah file .backup / .rsc, lalu klik tombol Audit.
+        </div>
+
+        <div id="auditResult" class="hidden space-y-4">
+          <p id="auditSummary" class="text-xs text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5 rounded-xl leading-relaxed"></p>
+
+          <!-- Daftar Temuan -->
+          <div id="findingsList" class="space-y-2.5 max-h-60 overflow-y-auto pr-1"></div>
+
+          <!-- Script Perbaikan .rsc -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400" data-i18n="lblRepairScript">Script Perbaikan RouterOS (.rsc)</span>
+              <div class="flex gap-2">
+                <button id="btnCopyRsc" data-i18n="btnCopy" class="text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 transition">Copy Script</button>
+                <button id="btnDownloadRsc" class="text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1 rounded-lg transition shadow-sm">Download repair.rsc</button>
+              </div>
+            </div>
+            <pre id="repairScriptBox" class="bg-slate-900 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl p-3.5 text-xs font-mono text-emerald-300 overflow-x-auto max-h-60"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Asisten Chat NOC -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex-1 flex flex-col justify-between space-y-3">
+        <div class="space-y-3">
+          <div class="border-b border-slate-100 dark:border-slate-800/80 pb-3">
+            <h2 class="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xs font-bold">3</span>
+              <span data-i18n="sec3Title">Asisten NOC MikroTik (Tanya Konfigurasi)</span>
+            </h2>
+          </div>
+          <div id="chatBox" class="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 h-44 overflow-y-auto space-y-2.5 text-xs">
+            <div class="text-slate-500" data-i18n="chatWelcome">
+              Tanyakan apa saja terkait konfigurasi router yang dimuat (misal: "Buatkan rule mangle pisah trafik game" atau "Cek port forwarding").
+            </div>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <input
+            type="text"
+            id="chatInput"
+            data-i18n-placeholder="chatPlaceholder"
+            placeholder="Tulis pertanyaan teknis RouterOS..."
+            class="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-sky-500"
+          />
+          <button id="btnSendChat" data-i18n="btnSend" class="bg-sky-600 hover:bg-sky-500 text-white px-5 py-2.5 rounded-xl text-xs font-bold transition shadow-sm">Kirim</button>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 dark:border-slate-800/80 py-3.5 px-4 text-center text-xs text-slate-500 dark:text-slate-400 bg-white/80 dark:bg-slate-900/80">
+    <span data-i18n="footerCredit">
+      Dikembangkan oleh <strong class="text-slate-700 dark:text-slate-200">Rahmat Hidayat, A.Md</strong> untuk <a href="https://puskom.unimal.ac.id" target="_blank" rel="noopener noreferrer" class="font-bold text-sky-600 dark:text-sky-400 hover:underline">UPT. TIK Universitas Malikussaleh</a>
+    </span>
+  </footer>
+
+  <!-- Modal Tentang Aplikasi & Petunjuk Penggunaan -->
+  <div id="aboutModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 bg-gradient-to-r from-sky-600 to-indigo-600 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <h3 class="font-bold text-base" data-i18n="modalTitle">Tentang Aplikasi & Petunjuk Penggunaan</h3>
+        </div>
+        <button id="closeAboutModal" class="text-white/80 hover:text-white text-xl font-bold px-2">&times;</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 space-y-5 max-h-[80vh] overflow-y-auto text-xs leading-relaxed">
+        <!-- Info Pengembang -->
+        <div class="p-4 rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/60 space-y-1.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400" data-i18n="devBadge">Informasi Pengembang</div>
+          <p class="text-sm font-bold text-slate-900 dark:text-white">MikroTik AI Config Analyzer & Repair v1.1</p>
+          <p class="text-slate-600 dark:text-slate-300" data-i18n="devCredit">
+            Dikembangkan oleh <strong>Rahmat Hidayat, A.Md</strong> untuk <a href="https://puskom.unimal.ac.id" target="_blank" rel="noopener noreferrer" class="font-bold text-sky-600 dark:text-sky-400 hover:underline">UPT. TIK Universitas Malikussaleh</a> — dirilis untuk publik guna membantu administrator jaringan melakukan audit keamanan, ekstraksi file biner <code>.backup</code>, serta pembuatan skrip perbaikan RouterOS otomatis berbasis AI.
+          </p>
+        </div>
+
+        <!-- Petunjuk Penggunaan -->
+        <div class="space-y-3">
+          <h4 class="font-bold text-sm text-slate-800 dark:text-slate-100" data-i18n="guideTitle">Petunjuk Penggunaan Aplikasi:</h4>
+          <ol class="list-decimal list-inside space-y-2 text-slate-600 dark:text-slate-300">
+            <li data-i18n="guideStep1">
+              <strong>Konfigurasi API AI:</strong> Klik tombol <strong>Pengaturan AI</strong> di kanan atas, pilih penyedia API (<em>ApixoAI / DeepSeek Official</em>), masukkan <strong>API Key</strong> Anda secara manual (tersimpan otomatis di browser), lalu klik <strong>🔄 Muat Model</strong> untuk memilih model AI yang aktif.
+            </li>
+            <li data-i18n="guideStep2">
+              <strong>Unggah File MikroTik:</strong> Klik area unggah pada Panel 1 untuk memilih file biner <code>.backup</code> (masukkan password jika file terenkripsi) atau file ekspor teks <code>.rsc</code>. Mesin Python akan otomatis membongkar modul dan menampilkan telemetri dasar router.
+            </li>
+            <li data-i18n="guideStep3">
+              <strong>Audit Keamanan & Auto-Repair:</strong> Klik tombol <strong>Audit Keamanan & Buat Script Perbaikan (AI)</strong>. Sistem akan menampilkan skor kesehatan router, daftar celah keamanan (<em>Kritis, Peringatan, Info</em>), serta skrip CLI perbaikan siap pakai yang dapat diunduh sebagai <code>mikrotik_repair.rsc</code>.
+            </li>
+            <li data-i18n="guideStep4">
+              <strong>Asisten NOC Interaktif:</strong> Gunakan Panel 3 di bagian kanan bawah untuk berdiskusi langsung dengan AI mengenai topologi, penambahan aturan <em>firewall/mangle</em>, maupun optimasi <em>bandwidth</em> berdasarkan konfigurasi router Anda.
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-3 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center">
+        <a href="https://puskom.unimal.ac.id" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline">
+          UPT. TIK Universitas Malikussaleh
+        </a>
+        <button id="btnCloseModalFooter" data-i18n="btnClose" class="bg-sky-600 hover:bg-sky-500 text-white font-semibold px-4 py-1.5 rounded-lg text-xs transition">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. SISTEM MULTI-BAHASA (ID / EN)
+    // ==========================================
+    const i18n = {
+      id: {
+        subtitle: "Binary .backup Extractor + Artificial Intelligence",
+        btnApiSettings: "Pengaturan AI",
+        popoverTitle: "Konfigurasi Endpoint & Model AI",
+        lblProvider: "Penyedia / Base URL",
+        lblApiKey: "API Key Manual (Tersimpan di Browser)",
+        apiKeyPlaceholder: "Masukkan API Key (sk-...)",
+        lblModel: "Model AI",
+        btnLoadModels: "🔄 Muat Model (/v1/models)",
+        btnDone: "Selesai",
+        navAbout: "Tentang",
+        sec1Title: "Input Konfigurasi / .backup",
+        badgeWaiting: "Menunggu File",
+        uploadTitle: "Klik untuk pilih file .backup, .rsc, atau .txt",
+        uploadDesc: "File .backup biner otomatis didekripsi & diekstrak oleh Python",
+        backupPwdPlaceholder: "Password .backup (kosongkan jika tanpa password)",
+        btnReExtract: "Ekstrak Ulang",
+        lblExtractorLog: "Log Ekstraktor Python",
+        logReady: "Siap menerima file .backup atau .rsc...",
+        lblRiskySvc: "Service Berisiko",
+        lblConfigEditor: "Isi Konfigurasi / Hasil Ekstraksi",
+        editorPlaceholder: "Paste script .rsc di sini atau upload file .backup di atas...",
+        btnAnalyze: "🛡️ Audit Keamanan & Buat Script Perbaikan (AI)",
+        sec2Title: "Hasil Audit Keamanan & Auto-Repair",
+        auditLoadingText: "AI sedang menganalisis konfigurasi dan menyusun script perbaikan RouterOS...",
+        auditEmptyText: "Atur API Key melalui tombol \"Pengaturan AI\" di pojok kanan atas, unggah file .backup / .rsc, lalu klik tombol Audit.",
+        lblRepairScript: "Script Perbaikan RouterOS (.rsc)",
+        btnCopy: "Copy Script",
+        sec3Title: "Asisten NOC MikroTik (Tanya Konfigurasi)",
+        chatWelcome: "Tanyakan apa saja terkait konfigurasi router yang dimuat (misal: \"Buatkan rule mangle pisah trafik game\" atau \"Cek port forwarding\").",
+        chatPlaceholder: "Tulis pertanyaan teknis RouterOS...",
+        btnSend: "Kirim",
+        footerCredit: "Dikembangkan oleh <strong class=\"text-slate-700 dark:text-slate-200\">Rahmat Hidayat, A.Md</strong> untuk <a href=\"https://puskom.unimal.ac.id\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"font-bold text-sky-600 dark:text-sky-400 hover:underline\">UPT. TIK Universitas Malikussaleh</a>",
+        modalTitle: "Tentang Aplikasi & Petunjuk Penggunaan",
+        devBadge: "Informasi Pengembang",
+        devCredit: "Dikembangkan oleh <strong>Rahmat Hidayat, A.Md</strong> untuk <a href=\"https://puskom.unimal.ac.id\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"font-bold text-sky-600 dark:text-sky-400 hover:underline\">UPT. TIK Universitas Malikussaleh</a> — dirilis untuk publik guna membantu administrator jaringan melakukan audit keamanan, ekstraksi file biner <code>.backup</code>, serta pembuatan skrip perbaikan RouterOS otomatis berbasis AI.",
+        guideTitle: "Petunjuk Penggunaan Aplikasi:",
+        guideStep1: "<strong>Konfigurasi API AI:</strong> Klik tombol <strong>Pengaturan AI</strong> di kanan atas, pilih penyedia API (<em>ApixoAI / DeepSeek Official</em>), masukkan <strong>API Key</strong> Anda secara manual (tersimpan otomatis di browser), lalu klik <strong>🔄 Muat Model</strong> untuk memilih model AI yang aktif.",
+        guideStep2: "<strong>Unggah File MikroTik:</strong> Klik area unggah pada Panel 1 untuk memilih file biner <code>.backup</code> (masukkan password jika file terenkripsi) atau file ekspor teks <code>.rsc</code>. Mesin Python akan otomatis membongkar modul dan menampilkan telemetri dasar router.",
+        guideStep3: "<strong>Audit Keamanan & Auto-Repair:</strong> Klik tombol <strong>Audit Keamanan & Buat Script Perbaikan (AI)</strong>. Sistem akan menampilkan skor kesehatan router, daftar celah keamanan (<em>Kritis, Peringatan, Info</em>), serta skrip CLI perbaikan siap pakai yang dapat diunduh sebagai <code>mikrotik_repair.rsc</code>.",
+        guideStep4: "<strong>Asisten NOC Interaktif:</strong> Gunakan Panel 3 di bagian kanan bawah untuk berdiskusi langsung dengan AI mengenai topologi, penambahan aturan <em>firewall/mangle</em>, maupun optimasi <em>bandwidth</em> berdasarkan konfigurasi router Anda.",
+        btnClose: "Tutup"
+      },
+      en: {
+        subtitle: "Binary .backup Extractor + Artificial Intelligence",
+        btnApiSettings: "AI Settings",
+        popoverTitle: "AI Endpoint & Model Configuration",
+        lblProvider: "Provider / Base URL",
+        lblApiKey: "Manual API Key (Saved in Browser)",
+        apiKeyPlaceholder: "Enter API Key (sk-...)",
+        lblModel: "AI Model",
+        btnLoadModels: "🔄 Load Models (/v1/models)",
+        btnDone: "Done",
+        navAbout: "About",
+        sec1Title: "Configuration / .backup Input",
+        badgeWaiting: "Waiting for File",
+        uploadTitle: "Click to select .backup, .rsc, or .txt file",
+        uploadDesc: "Binary .backup files automatically decrypted & extracted by Python",
+        backupPwdPlaceholder: ".backup password (leave blank if unencrypted)",
+        btnReExtract: "Re-Extract",
+        lblExtractorLog: "Python Extractor Logs",
+        logReady: "Ready to receive .backup or .rsc files...",
+        lblRiskySvc: "Risky Services",
+        lblConfigEditor: "Configuration Content / Extracted Dump",
+        editorPlaceholder: "Paste .rsc script here or upload a .backup file above...",
+        btnAnalyze: "🛡️ Security Audit & Generate Repair Script (AI)",
+        sec2Title: "Security Audit & Auto-Repair Results",
+        auditLoadingText: "AI is analyzing your configuration and generating RouterOS repair scripts...",
+        auditEmptyText: "Configure your API Key via \"AI Settings\" in the top right corner, upload a .backup / .rsc file, then click Audit.",
+        lblRepairScript: "RouterOS Repair Script (.rsc)",
+        btnCopy: "Copy Script",
+        sec3Title: "MikroTik NOC Assistant (Ask Configuration)",
+        chatWelcome: "Ask anything regarding the loaded router configuration (e.g., \"Create mangle rules to separate gaming traffic\" or \"Check port forwarding\").",
+        chatPlaceholder: "Type a technical RouterOS question...",
+        btnSend: "Send",
+        footerCredit: "Developed by <strong class=\"text-slate-700 dark:text-slate-200\">Rahmat Hidayat, A.Md</strong> for <a href=\"https://puskom.unimal.ac.id\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"font-bold text-sky-600 dark:text-sky-400 hover:underline\">UPT. TIK Universitas Malikussaleh</a>",
+        modalTitle: "About Application & User Guide",
+        devBadge: "Developer Information",
+        devCredit: "Developed by <strong>Rahmat Hidayat, A.Md</strong> for <a href=\"https://puskom.unimal.ac.id\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"font-bold text-sky-600 dark:text-sky-400 hover:underline\">UPT. TIK Universitas Malikussaleh</a> — publicly released to assist network administrators with security auditing, binary <code>.backup</code> extraction, and automated AI-driven RouterOS repair scripting.",
+        guideTitle: "How to Use This Application:",
+        guideStep1: "<strong>Configure AI API:</strong> Click <strong>AI Settings</strong> on the top right, select an API provider (<em>ApixoAI / DeepSeek Official</em>), manually enter your <strong>API Key</strong> (saved locally in your browser), and click <strong>🔄 Load Models</strong> to choose an active model.",
+        guideStep2: "<strong>Upload MikroTik File:</strong> Click the upload zone in Panel 1 to choose a binary <code>.backup</code> file (enter password if encrypted) or a text <code>.rsc</code> export. The Python engine automatically unpacks modules and extracts basic router telemetry.",
+        guideStep3: "<strong>Security Audit & Auto-Repair:</strong> Click <strong>Security Audit & Generate Repair Script (AI)</strong>. The system displays a health score, categorized vulnerabilities (<em>Critical, Warning, Info</em>), and a ready-to-import <code>mikrotik_repair.rsc</code> CLI script.",
+        guideStep4: "<strong>Interactive NOC Assistant:</strong> Use Panel 3 at the bottom right to chat directly with AI about topology, <em>firewall/mangle</em> rules, or bandwidth optimization tailored to your router config.",
+        btnClose: "Close"
+      }
+    };
+
+    let currentLang = localStorage.getItem("mt_ai_lang") || "id";
+
+    function updateApiStatusIndicator() {
+      const hasKey = apiKeyInput.value.trim().length > 0;
+      const dot = document.getElementById("apiStatusDot");
+      const statusText = document.getElementById("apiStatusText");
+      const modelBadge = document.getElementById("activeModelBadge");
+
+      modelBadge.textContent = modelInput.value || "deepseek-chat";
+      if (hasKey) {
+        dot.classList.remove("bg-rose-500");
+        dot.classList.add("bg-emerald-500");
+        statusText.textContent = currentLang === "id" ? "API Key Tersimpan" : "API Key Saved";
+        statusText.classList.remove("text-rose-500");
+        statusText.classList.add("text-emerald-500");
+      } else {
+        dot.classList.remove("bg-emerald-500");
+        dot.classList.add("bg-rose-500");
+        statusText.textContent = currentLang === "id" ? "API Key Kosong" : "No API Key";
+        statusText.classList.remove("text-emerald-500");
+        statusText.classList.add("text-rose-500");
+      }
+    }
+
+    function applyLanguage(lang) {
+      currentLang = lang;
+      localStorage.setItem("mt_ai_lang", lang);
+      document.documentElement.lang = lang;
+
+      const dict = i18n[lang];
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.innerHTML = dict[key];
+      });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+        const key = el.getAttribute("data-i18n-placeholder");
+        if (dict[key]) el.placeholder = dict[key];
+      });
+
+      document.getElementById("btnLang").textContent = lang === "id" ? "🇮🇩 ID" : "🇬🇧 EN";
+      updateApiStatusIndicator();
+    }
+
+    // ==========================================
+    // 2. SISTEM TEMA TERANG / GELAP
+    // ==========================================
+    let currentTheme = localStorage.getItem("mt_ai_theme") || "dark";
+
+    function applyTheme(theme) {
+      currentTheme = theme;
+      localStorage.setItem("mt_ai_theme", theme);
+      const htmlEl = document.documentElement;
+      const icon = document.getElementById("themeIcon");
+      if (theme === "dark") {
+        htmlEl.classList.add("dark");
+        icon.textContent = "☀️";
+      } else {
+        htmlEl.classList.remove("dark");
+        icon.textContent = "🌙";
+      }
+    }
+
+    document.getElementById("btnTheme").addEventListener("click", () => {
+      applyTheme(currentTheme === "dark" ? "light" : "dark");
+    });
+    applyTheme(currentTheme);
+
+    // ==========================================
+    // 3. POPOVER PENGATURAN AI & MODAL TENTANG
+    // ==========================================
+    const apiPopover = document.getElementById("apiSettingsPopover");
+    const btnToggleApiPanel = document.getElementById("btnToggleApiPanel");
+
+    btnToggleApiPanel.addEventListener("click", (e) => {
+      e.stopPropagation();
+      apiPopover.classList.toggle("hidden");
+    });
+    document.getElementById("btnDoneApiPanel").addEventListener("click", () => {
+      apiPopover.classList.add("hidden");
+    });
+    document.addEventListener("click", (e) => {
+      if (!apiPopover.contains(e.target) && !btnToggleApiPanel.contains(e.target)) {
+        apiPopover.classList.add("hidden");
+      }
+    });
+
+    const aboutModal = document.getElementById("aboutModal");
+    const openAbout = () => aboutModal.classList.remove("hidden");
+    const closeAbout = () => aboutModal.classList.add("hidden");
+
+    document.getElementById("btnAbout").addEventListener("click", openAbout);
+    document.getElementById("closeAboutModal").addEventListener("click", closeAbout);
+    document.getElementById("btnCloseModalFooter").addEventListener("click", closeAbout);
+    aboutModal.addEventListener("click", (e) => {
+      if (e.target === aboutModal) closeAbout();
+    });
+
+    // ==========================================
+    // 4. LOGIKA API, EKSTRAKTOR & AI AUDIT
+    // ==========================================
+    let currentSourceType = "RSC / Text Config";
+
+    const urlPreset = document.getElementById("urlPreset");
+    const baseUrlInput = document.getElementById("baseUrlInput");
+    const modelPreset = document.getElementById("modelPreset");
+    const modelInput = document.getElementById("modelInput");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const toggleKeyBtn = document.getElementById("toggleKeyBtn");
+
+    if (localStorage.getItem("mt_ai_base_url")) {
+      baseUrlInput.value = localStorage.getItem("mt_ai_base_url");
+    }
+    if (localStorage.getItem("mt_ai_model")) {
+      const savedModel = localStorage.getItem("mt_ai_model");
+      modelInput.value = savedModel;
+      const optionExists = Array.from(modelPreset.options).some((opt) => opt.value === savedModel);
+      if (optionExists) {
+        modelPreset.value = savedModel;
+      } else {
+        modelPreset.value = "custom";
+        modelInput.classList.remove("hidden");
+      }
+    }
+    if (localStorage.getItem("mt_ai_api_key")) {
+      apiKeyInput.value = localStorage.getItem("mt_ai_api_key");
+    }
+
+    urlPreset.addEventListener("change", () => {
+      if (urlPreset.value !== "custom") {
+        baseUrlInput.value = urlPreset.value;
+        localStorage.setItem("mt_ai_base_url", baseUrlInput.value);
+      } else {
+        baseUrlInput.focus();
+      }
+    });
+    baseUrlInput.addEventListener("input", () => {
+      localStorage.setItem("mt_ai_base_url", baseUrlInput.value);
+    });
+
+    modelPreset.addEventListener("change", () => {
+      if (modelPreset.value === "custom") {
+        modelInput.classList.remove("hidden");
+        modelInput.focus();
+      } else {
+        modelInput.classList.add("hidden");
+        modelInput.value = modelPreset.value;
+        localStorage.setItem("mt_ai_model", modelInput.value);
+      }
+      updateApiStatusIndicator();
+    });
+    modelInput.addEventListener("input", () => {
+      localStorage.setItem("mt_ai_model", modelInput.value);
+      updateApiStatusIndicator();
+    });
+
+    apiKeyInput.addEventListener("input", () => {
+      localStorage.setItem("mt_ai_api_key", apiKeyInput.value);
+      updateApiStatusIndicator();
+    });
+
+    toggleKeyBtn.addEventListener("click", () => {
+      apiKeyInput.type = apiKeyInput.type === "password" ? "text" : "password";
+    });
+
+    // Muat daftar model dari /v1/models
+    document.getElementById("btnLoadModels").addEventListener("click", async () => {
+      const key = apiKeyInput.value.trim();
+      const baseUrl = baseUrlInput.value.trim();
+      if (!key) {
+        return alert(currentLang === "id" ? "Masukkan API Key terlebih dahulu sebelum memuat daftar model." : "Please enter your API Key first before loading models.");
+      }
+
+      const btn = document.getElementById("btnLoadModels");
+      btn.textContent = currentLang === "id" ? "⏳ Memuat..." : "⏳ Loading...";
+      try {
+        const res = await fetch("/api/models", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ api_key: key, base_url: baseUrl }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Failed to fetch models");
+
+        if (!data.models || data.models.length === 0) {
+          throw new Error(currentLang === "id" ? "Daftar model kosong dari server." : "Empty model list returned from server.");
+        }
+
+        modelPreset.innerHTML = "";
+        data.models.forEach((m) => {
+          const opt = document.createElement("option");
+          opt.value = m;
+          opt.textContent = m;
+          modelPreset.appendChild(opt);
+        });
+
+        const customOpt = document.createElement("option");
+        customOpt.value = "custom";
+        customOpt.textContent = currentLang === "id" ? "Model Kustom..." : "Custom Model...";
+        modelPreset.appendChild(customOpt);
+
+        const preferred = data.models.find((m) => m.includes("deepseek") || m.includes("gemini")) || data.models[0];
+        modelPreset.value = preferred;
+        modelInput.value = preferred;
+        modelInput.classList.add("hidden");
+        localStorage.setItem("mt_ai_model", preferred);
+        updateApiStatusIndicator();
+
+        alert(currentLang === "id" ? `Berhasil memuat ${data.models.length} model dari server!` : `Successfully loaded ${data.models.length} models from server!`);
+      } catch (err) {
+        alert((currentLang === "id" ? "Gagal memuat model: " : "Failed to load models: ") + err.message);
+      } finally {
+        btn.textContent = i18n[currentLang].btnLoadModels;
+      }
+    });
+
+    const fileInput = document.getElementById("fileInput");
+    const backupPassword = document.getElementById("backupPassword");
+    const btnExtract = document.getElementById("btnExtract");
+    const configEditor = document.getElementById("configEditor");
+    const extractorLogs = document.getElementById("extractorLogs");
+    const sourceBadge = document.getElementById("sourceBadge");
+    const btnDownloadExtract = document.getElementById("btnDownloadExtract");
+
+    async function uploadAndExtract() {
+      const file = fileInput.files[0];
+      if (!file) {
+        return alert(currentLang === "id" ? "Pilih file .backup atau .rsc terlebih dahulu." : "Please select a .backup or .rsc file first.");
+      }
+
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("password", backupPassword.value);
+      formData.append("lang", currentLang);
+
+      extractorLogs.textContent = currentLang === "id" ? "Memproses file di backend Python..." : "Processing file on Python backend...";
+      try {
+        const res = await fetch("/api/extract", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Failed to process file");
+
+        currentSourceType = data.source_type;
+        sourceBadge.textContent = data.source_type;
+        configEditor.value = data.config_text;
+        extractorLogs.textContent = data.logs.join("\n");
+        btnDownloadExtract.classList.remove("hidden");
+
+        document.getElementById("telVersion").textContent = data.telemetry.routeros_version;
+        document.getElementById("telIps").textContent = data.telemetry.ip_addresses.length + " IP";
+        document.getElementById("telServices").textContent =
+          data.telemetry.risky_services_detected.length > 0
+            ? data.telemetry.risky_services_detected.join(", ")
+            : (currentLang === "id" ? "Aman" : "Safe");
+      } catch (err) {
+        extractorLogs.textContent = "ERROR: " + err.message;
+      }
+    }
+
+    document.getElementById("btnLang").addEventListener("click", () => {
+      applyLanguage(currentLang === "id" ? "en" : "id");
+      if (fileInput.files && fileInput.files.length > 0) {
+        uploadAndExtract();
+      }
+    });
+
+    applyLanguage(currentLang);
+    updateApiStatusIndicator();
+
+    fileInput.addEventListener("change", uploadAndExtract);
+    btnExtract.addEventListener("click", uploadAndExtract);
+
+    btnDownloadExtract.addEventListener("click", () => {
+      const blob = new Blob([configEditor.value], { type: "text/plain" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "hasil_ekstrak_mikrotik.txt";
+      a.click();
+    });
+
+    // Audit dengan AI
+    document.getElementById("btnAnalyze").addEventListener("click", async () => {
+      const text = configEditor.value.trim();
+      if (!text) return alert(currentLang === "id" ? "Konfigurasi masih kosong." : "Configuration is empty.");
+      if (!apiKeyInput.value.trim()) {
+        apiPopover.classList.remove("hidden");
+        apiKeyInput.focus();
+        return alert(currentLang === "id" ? "Silakan masukkan API Key manual pada menu Pengaturan AI." : "Please enter your manual API Key in AI Settings.");
+      }
+
+      document.getElementById("auditEmpty").classList.add("hidden");
+      document.getElementById("auditResult").classList.add("hidden");
+      document.getElementById("auditLoading").classList.remove("hidden");
+
+      try {
+        const res = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            config_text: text,
+            source_type: currentSourceType,
+            api_key: apiKeyInput.value,
+            base_url: baseUrlInput.value,
+            model: modelInput.value,
+            lang: currentLang,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Audit failed");
+
+        const scoreBadge = document.getElementById("scoreBadge");
+        scoreBadge.textContent = (currentLang === "id" ? "Skor Kesehatan: " : "Health Score: ") + `${data.health_score}/100`;
+        scoreBadge.classList.remove("hidden");
+
+        document.getElementById("auditSummary").textContent = data.summary;
+        document.getElementById("repairScriptBox").textContent = data.repair_script_rsc;
+
+        const findingsList = document.getElementById("findingsList");
+        findingsList.innerHTML = "";
+        (data.findings || []).forEach((item) => {
+          const sev = (item.severity || "").toLowerCase();
+          const color =
+            sev === "kritis" || sev === "critical"
+              ? "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+              : sev === "peringatan" || sev === "warning"
+              ? "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+              : "border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300";
+
+          findingsList.innerHTML += `
+            <div class="border ${color} rounded-xl p-3 text-xs space-y-1">
+              <div class="flex justify-between font-bold">
+                <span>[${item.severity.toUpperCase()}] ${item.title}</span>
+                <span class="opacity-75">${item.category}</span>
+              </div>
+              <p class="text-slate-700 dark:text-slate-300">${item.description}</p>
+              <p class="text-emerald-600 dark:text-emerald-400 text-[11px] font-medium">${currentLang === "id" ? "Saran" : "Recommendation"}: ${item.recommendation}</p>
+            </div>
+          `;
+        });
+
+        document.getElementById("auditLoading").classList.add("hidden");
+        document.getElementById("auditResult").classList.remove("hidden");
+      } catch (err) {
+        document.getElementById("auditLoading").classList.add("hidden");
+        alert(err.message);
+      }
+    });
+
+    // Copy & Download Script .rsc
+    document.getElementById("btnCopyRsc").addEventListener("click", () => {
+      navigator.clipboard.writeText(document.getElementById("repairScriptBox").textContent);
+      alert(currentLang === "id" ? "Script perbaikan berhasil disalin!" : "Repair script copied to clipboard!");
+    });
+
+    document.getElementById("btnDownloadRsc").addEventListener("click", () => {
+      const blob = new Blob([document.getElementById("repairScriptBox").textContent], { type: "text/plain" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "mikrotik_repair.rsc";
+      a.click();
+    });
+
+    // Chat NOC
+    async function sendChat() {
+      const input = document.getElementById("chatInput");
+      const msg = input.value.trim();
+      if (!msg) return;
+      if (!apiKeyInput.value.trim()) {
+        apiPopover.classList.remove("hidden");
+        apiKeyInput.focus();
+        return alert(currentLang === "id" ? "Silakan masukkan API Key manual pada menu Pengaturan AI." : "Please enter your manual API Key in AI Settings.");
+      }
+
+      const chatBox = document.getElementById("chatBox");
+      const userLabel = currentLang === "id" ? "Anda" : "You";
+      chatBox.innerHTML += `<div class="text-sky-600 dark:text-sky-400 font-semibold">${userLabel}: <span class="text-slate-800 dark:text-slate-200 font-normal">${msg}</span></div>`;
+      input.value = "";
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: msg,
+            config_text: configEditor.value,
+            api_key: apiKeyInput.value,
+            base_url: baseUrlInput.value,
+            model: modelInput.value,
+            lang: currentLang,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Failed to send message");
+
+        chatBox.innerHTML += `<div class="text-emerald-600 dark:text-emerald-400 font-semibold whitespace-pre-wrap">NOC AI: <span class="text-slate-700 dark:text-slate-300 font-normal">${data.reply}</span></div>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+      } catch (err) {
+        chatBox.innerHTML += `<div class="text-rose-500">Error: ${err.message}</div>`;
+      }
+    }
+
+    document.getElementById("btnSendChat").addEventListener("click", sendChat);
+    document.getElementById("chatInput").addEventListener("keypress", (e) => {
+      if (e.key === "Enter") sendChat();
+    });
+  </script>
+</body>
+</html>
