@@ -84,8 +84,11 @@ sudo dnf install -y python3 python3-pip
 
 **2.Set Up Virtual Environment & Install Dependencies**
 python3 -m venv venv
+
 source venv/bin/activate
+
 pip install --upgrade pip
+
 pip install -r requirements.txt
 
 
